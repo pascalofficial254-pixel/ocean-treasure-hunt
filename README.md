@@ -3,7 +3,8 @@
 Explore the ocean. Collect treasure. Become a hero!
 
 ## 🎮 Play Now 
-👉 **[Click here to play Ocean Treasure Hunt](https://github.io)**
+👉 **[Click here to play Ocean Treasure Hunt](https://pascalofficial254-pixel.github.io/ocean-treasure-hunt/)**
+
  
 
 ## 🕹️ How to Play
