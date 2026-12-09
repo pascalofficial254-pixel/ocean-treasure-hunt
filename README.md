@@ -5,6 +5,7 @@ Explore the ocean. Collect treasure. Become a hero!
 ## 🎮 Play Now
 👉 **[Click here to play Ocean Treasure Hunt](https://github.io)**
 
+
 ## 🕹️ How to Play
 * **Controls:** Use the on-screen directional arrows (or keyboard arrow keys on desktop) to swim.
 * **Goal:** Collect golden coins across 3 levels while dodging sharks and ocean hazards.
