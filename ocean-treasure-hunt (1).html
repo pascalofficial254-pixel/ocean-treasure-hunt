@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0077b6">
+<title>Ocean Treasure Hunt</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#0077b6,#023e8a,#001d3d);color:#fff;font-family:Arial,sans-serif;text-align:center;min-height:100vh}
+header{padding:14px 8px 4px}h1{margin:5px;color:#ffe66d}.subtitle{margin:6px}
+.stats{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;padding:10px;font-weight:bold;font-size:18px}
+canvas{display:block;width:min(94vw,800px);height:auto;margin:auto;border:4px solid #90e0ef;border-radius:15px;background:#0096c7;touch-action:none}
+#message{min-height:30px;padding:9px;color:#ffe66d;font-weight:bold}
+button{background:#ffbe0b;color:#073b4c;border:0;border-radius:12px;padding:12px 18px;margin:5px;font-size:17px;font-weight:bold;cursor:pointer}
+.controls{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:5px;margin:12px}
+.controls button{padding:12px 4px;touch-action:none}
+footer{padding:14px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>🌊 Ocean Treasure Hunt 🐠</h1><p class="subtitle">Explore the ocean. Collect treasure. Become a hero!</p></header>
+<div class="stats">
+<span>🪙 Score: <span id="score">0</span>/30</span>
+<span>❤️ Lives: <span id="lives">3</span></span>
+<span>⭐ Level: <span id="level">1</span>/3</span>
+</div>
+<canvas id="game" width="800" height="450" aria-label="Underwater treasure hunt game"></canvas>
+<div id="message">Press Start, then use the arrows to swim!</div>
+<div><button id="start">▶ Start / Restart</button><button id="sound">🔊 Sound ON</button></div>
+<div class="controls">
+<span></span><button data-dir="up">⬆️</button><span></span>
+<button data-dir="left">⬅️</button><button data-dir="down">⬇️</button><button data-dir="right">➡️</button>
+</div>
+<footer>🐢 Protect the ocean and have fun! 🐬</footer>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height;
+const $=id=>document.getElementById(id);
+let player,coins,sharks,treasure,score=0,lives=3,level=1,running=false;
+let keys={},soundOn=true,lastHit=0,raf=0;
+let audio;
+function beep(freq=550,duration=.1){
+ if(!soundOn)return;
+ try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+ const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.value=.045;
+ o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration)}catch(e){}
+}
+function stats(){$('score').textContent=score;$('lives').textContent=lives;$('level').textContent=level}
+function pos(){return{x:35+Math.random()*720,y:45+Math.random()*345}}
+function setupLevel(){
+ player={x:65,y:220};coins=Array.from({length:10},()=>({...pos(),taken:false}));
+ sharks=Array.from({length:level+1},()=>({x:180+Math.random()*500,y:50+Math.random()*340,v:(1+level*.35)*(Math.random()<.5?-1:1)}));
+ treasure=null;lastHit=0;stats();
+}
+function start(){score=0;lives=3;level=1;running=true;setupLevel();$('message').textContent='Collect 10 coins in each level. Avoid the sharks!';cancelAnimationFrame(raf);loop()}
+function end(win){running=false;$('message').textContent=win?'🏆 You found the treasure and won! Amazing, ocean hero!':'Game over! Press Start to try again.';draw()}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function background(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#00b4d8');g.addColorStop(1,'#023e8a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<22;i++){let x=(i*97+Date.now()*.015)%W,y=(i*67)%H;ctx.beginPath();ctx.arc(x,y,4+i%4,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,255,.4)';ctx.stroke()}
+ ctx.fillStyle='#126b50';ctx.fillRect(0,425,W,25);ctx.font='30px Arial';ctx.fillText('🌿',70,425);ctx.fillText('🪸',300,425);ctx.fillText('🌿',600,425);
+}
+function draw(){
+ background();if(coins)coins.forEach(c=>{if(!c.taken){ctx.font='27px Arial';ctx.fillText('🪙',c.x-12,c.y+10)}});
+ if(treasure){ctx.font='42px Arial';ctx.fillText('💎',treasure.x-20,treasure.y+15)}
+ if(sharks)sharks.forEach(s=>{ctx.font='35px Arial';ctx.fillText('🦈',s.x-18,s.y+12)});
+ if(player){ctx.font='38px Arial';ctx.fillText('🤿',player.x-20,player.y+13)}
+ if(!running){ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 32px Arial';ctx.fillText('OCEAN TREASURE HUNT',W/2,190);ctx.font='20px Arial';ctx.fillText('Press Start to dive in!',W/2,235);ctx.textAlign='left'}
+}
+function update(){
+ if(!running)return;
+ let dx=0,dy=0;if(keys.ArrowUp||keys.w)dy-=3;if(keys.ArrowDown||keys.s)dy+=3;if(keys.ArrowLeft||keys.a)dx-=3;if(keys.ArrowRight||keys.d)dx+=3;
+ if(dx&&dy){dx*=.707;dy*=.707}
+ player.x=Math.max(20,Math.min(W-20,player.x+dx));player.y=Math.max(25,Math.min(H-25,player.y+dy));
+ for(const c of coins){if(!c.taken&&distance(player,c)<30){c.taken=true;score++;beep(760,.1);stats();$('message').textContent='Nice! You collected a golden coin!'}}
+ for(const s of sharks){
+  s.x+=s.v;if(s.x<20||s.x>W-20)s.v*=-1;
+  if(distance(player,s)<34&&Date.now()-lastHit>1100){lastHit=Date.now();lives--;player.x=65;player.y=220;beep(160,.2);stats();$('message').textContent='Watch out! A shark bumped you!';if(lives<=0){end(false);return}}
+ }
+ const collected=coins.filter(c=>c.taken).length;
+ if(collected===10){
+  if(level<3){level++;setupLevel();$('message').textContent='🎉 Level '+level+'! More sharks are swimming around!';beep(900,.25)}
+  else if(!treasure){treasure=pos();$('message').textContent='💎 All coins collected! Swim to the hidden diamond!'}
+ }
+ if(level===3&&treasure&&distance(player,treasure)<40){end(true);return}
+ draw();raf=requestAnimationFrame(update);
+}
+function loop(){draw();raf=requestAnimationFrame(update)}
+document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true});
+document.addEventListener('keyup',e=>keys[e.key]=false);
+document.querySelectorAll('[data-dir]').forEach(b=>{
+ const map={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'},k=map[b.dataset.dir];
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
+});
+$('start').addEventListener('click',start);
+$('sound').addEventListener('click',()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 Sound ON':'🔇 Sound OFF'});
+setupLevel();running=false;draw();
+</script>
+</body></html>
